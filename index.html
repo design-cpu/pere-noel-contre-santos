@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Père Noël contre Santos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* VOICE: veillée de Noël en salle d'arcade, joyeuse et un peu frénétique
+   IDEA: une borne d'arcade 8-bit posée au milieu du village de Noël
+   PICTURE: le labyrinthe enneigé lui-même, en grand, dans son cadre de borne
+   COLOUR and TYPE: nuit bleu profond, rouge Père Noël, or des guirlandes ; Press Start 2P + VT323
+   LAYOUT: titre court, borne au centre, commandes dessous, règles en une ligne */
+:root{color-scheme:dark;--bg:#0a1430;--cab:#141b3d;--ink:#eef3ff;--mut:#a9b6dc;--red:#d62828;--gold:#ffd166;--grn:#2d9d6a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg) radial-gradient(circle at 20% 10%,#1c2f66 0,transparent 55%);color:var(--ink);font:20px/1.3 VT323,monospace;overflow:hidden;height:100vh;height:100dvh;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.px{font-family:"Press Start 2P",monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{max-width:780px;margin:0 auto;padding:12px 16px 8px;text-align:center;flex:none}
+.top h1{font-size:clamp(17px,3.4vw,26px);line-height:1.4;margin:0;color:var(--gold);text-shadow:3px 3px 0 var(--red);text-wrap:balance}
+.top p{margin:8px 0 0;color:var(--mut);font-size:21px}
+.cab{flex:1;min-height:0;display:flex;flex-direction:column;width:calc(100% - 20px);max-width:960px;margin:0 auto 10px;padding:12px;background:var(--cab);border:4px solid var(--red);border-radius:14px;box-shadow:0 0 0 4px var(--gold),0 18px 50px #0008}
+.hud{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;font-size:13px;padding:2px 4px 10px}
+.hud b{color:var(--gold);font-weight:400}
+.lives{display:flex;gap:4px}.lives svg{width:21px;height:18px;fill:var(--red)}.lives svg.off{fill:#3a4370}
+.mm{display:grid;grid-template-columns:repeat(3,16px);gap:3px}.mm i{height:11px;border:2px solid #3a4370;background:#0a1430}
+.mm i.v{background:#3d5aa8;border-color:#6f8ad6}.mm i.c{background:var(--gold);border-color:var(--gold)}.mm i.t{box-shadow:inset 0 0 0 2px var(--grn)}.mm i.ok{background:var(--grn);border-color:#7fd8a8}.mm i.ok.c{border-color:var(--gold)}
+.stage{flex:1;min-height:0;display:grid;place-items:center}.screen{position:relative;border-radius:6px;overflow:hidden;background:#000;width:240px;height:176px}
+canvas#g{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none}
+.ov{position:fixed;inset:0;z-index:10;overflow-y:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:16px;padding:24px 20px calc(24px + env(safe-area-inset-bottom));text-align:center;background:#0a1430f2}
+.rules{list-style:none;margin:0;padding:0;max-width:30em;text-align:left;font-size:21px;line-height:1.3;display:grid;gap:10px}.rules li{padding-left:26px;position:relative}.rules li::before{content:'';position:absolute;left:4px;top:.45em;width:10px;height:10px;background:var(--red);box-shadow:inset 0 -3px 0 var(--gold)}.rules b{color:var(--gold);font-weight:400}
+.ov[hidden]{display:none}
+.ov h2{font-size:clamp(18px,3vw,24px);line-height:1.45;margin:0;color:var(--gold);text-wrap:balance}
+.ov p{margin:0;max-width:44ch;font-size:clamp(18px,2.8vw,22px)}
+.ov table{border-collapse:collapse;font-size:21px}.ov td{padding:3px 10px;text-align:left}.ov td+td{text-align:right;font-variant-numeric:tabular-nums}
+.ov tr.tot td{border-top:2px solid var(--gold);color:var(--gold)}
+.btn{font:13px "Press Start 2P",monospace;color:#fff;background:var(--red);border:0;border-bottom:4px solid #8a1414;border-radius:8px;padding:14px 20px;min-height:44px;cursor:pointer}
+.btn:focus-visible,.pad button:focus-visible,.ctl button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.toast{position:absolute;left:50%;top:10px;transform:translateX(-50%);font-size:11px;line-height:1.6;background:#0a1430dd;color:var(--gold);padding:8px 12px;border-radius:6px;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+.toast.on{opacity:1}.toast.long{white-space:normal;width:88%;text-align:center}
+body.yeita{--bg:#160f20;--cab:#221836;--red:#4d25f7;--gold:#ebf893;--grn:#6de5a0;--mut:#cfc6ef}body.yeita .btn{border-bottom-color:#3419ad}body.yeita .pad button:active,body.yeita .pad button.on{border-bottom-color:#3419ad}
+</style>
+<header class="top">
+  <h1 class="px">Le Père Noël contre les Santos</h1>
+  <p>Ramasse les 20 cadeaux cachés dans les 6 salles, puis livre-les tous au sapin sans te faire croquer.</p>
+</header>
+<main class="cab">
+  <div class="hud px">
+    <div class="lives" id="lives" aria-label="Vies"></div>
+    <div>Hotte <b id="hotte">0/20</b></div>
+    <div>Score <b id="score">0</b></div>
+    <div>Temps <b id="time">0:00</b></div>
+    <div class="mm" id="mm" aria-label="Carte des salles visitées"></div>
+  </div>
+  <div class="stage" id="stage"><div class="screen" id="screen">
+    <canvas id="g" width="240" height="176" aria-label="Labyrinthe du jeu"></canvas>
+    <div class="toast px" id="toast"></div>
+    <div class="ov" id="ov"></div>
+  </div></div>
+<style>
+.ctl{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:10px;flex:none}
+@media (hover:hover) and (pointer:fine){.pad{display:none!important}.side{flex-direction:row;align-items:center;justify-content:space-between}}
+@media (max-height:760px){.top p,.help{display:none}}
+.pad{display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,52px);gap:4px}
+.pad button,.ctl .sm{background:#26305e;color:var(--ink);border:0;border-bottom:4px solid #111737;border-radius:10px;font:14px "Press Start 2P",monospace;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.pad button:active,.pad button.on{background:var(--red);border-bottom-color:#8a1414}
+.pad .u{grid-area:1/2}.pad .l{grid-area:2/1}.pad .r{grid-area:2/3}.pad .d{grid-area:3/2}
+.side{display:flex;flex-direction:column;gap:10px;align-items:flex-end;flex:1}
+.ctl .sm{min-height:44px;padding:0 16px;font-size:11px}
+.ctl .ic{width:52px;padding:0;display:grid;place-items:center}.ic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:square}.ic .x{display:none;stroke:var(--red)}.ic[aria-pressed=true] .x{display:inline}.ic[aria-pressed=true] .w{display:none}
+.room{font-size:12px;line-height:1.6;color:var(--gold);text-align:right}
+.left{font-size:21px;color:var(--ink);text-align:right}
+.help{font-size:19px;color:var(--mut);text-align:right;margin:0;max-width:34ch}
+@media (pointer:fine) and (min-width:700px){.pad{grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,40px)}}
+@media (max-width:600px){.ctl{gap:10px}.side{align-items:flex-start;gap:6px}.room{font-size:10px;text-align:left}.left{font-size:19px;text-align:left}.help{display:none}.pad{order:2;flex:none;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(3,48px)}.hud{font-size:11px;gap:6px 12px;padding-bottom:8px}.top h1{font-size:14px}.top p{display:none}.cab{padding:10px;width:calc(100% - 12px)}}
+@media (max-height:520px){.top{display:none}.cab{margin-top:6px}}
+.btns{display:flex;gap:8px}
+.foot{max-width:780px;margin:0 auto 30px;padding:0 16px;color:var(--mut);font-size:19px;text-align:center}
+</style>
+  <div class="ctl">
+    <div class="pad" id="pad">
+      <button class="u" data-d="0,-1" aria-label="Haut">▲</button>
+      <button class="l" data-d="-1,0" aria-label="Gauche">◀</button>
+      <button class="r" data-d="1,0" aria-label="Droite">▶</button>
+      <button class="d" data-d="0,1" aria-label="Bas">▼</button>
+    </div>
+    <div class="side">
+      <div class="room px" id="room">Salle 1</div><div class="left" id="left"></div>
+      <p class="help">Flèches ou ZQSD pour bouger, P pour la pause. Sur mobile : la croix ou glisse le doigt sur l'écran.</p>
+      <div class="btns"><button class="sm" id="pause">Pause</button><button class="sm ic" id="mute" aria-label="Couper le son" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor" stroke="none"/><path class="w" d="M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10"/><path class="x" d="M15 9l6 6M21 9l-6 6"/></svg></button></div>
+    </div>
+  </div>
+</main>
+
+<script>
+{
+const W=15,H=11,T=16,DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
+const cv=document.getElementById('g'),cx=cv.getContext('2d');cx.imageSmoothingEnabled=false;
+const $=id=>document.getElementById(id);
+
+// ---------- sprites ----------
+const PAL={R:'#d62828',W:'#f8f9fa',S:'#f4c095',K:'#1d1d28',Y:'#ffd166',F:'#c99a6b',D:'#5a4636',P:'#ef7a92',G:'#2b8a4e',B:'#6b4226'};
+const SANTA=[".......RRR..WW..",".....RRRRRRRWW..","....WWWWWWWW....","....SSKSSKSS....","....SSSSSSSS....","...WWWSSSSWWW...","...WWWWWWWWWW...","..RRWWWWWWWWRR..",".RRRRWWWWWWRRRR.",".SRRRRRWWRRRRRS.","..RRKKKYYKKKRR..","...RRRRRRRRRR...","...RRRRRRRRRR...","...WWWW..WWWW...","...KKKK..KKKK...","..KKKKK..KKKKK.."];
+const SANTA2=SANTA.slice(0,13).concat(["....WWW..WWW....","...KKKK...KKK...","..KKKK....KKKK.."]);
+const DOG=["..D..........D..","..DD........DD..","..DPD......DPD..","..DPFD....DFPD..","..DFFFFFFFFFFD..",".DFFFFFFFFFFFFD.",".DFKKFFFFFFKKFD.",".DFKKFFFFFFKKFD.",".DFFFFKKKKFFFFD.",".DFFFDKKKKDFFFD.","..DFFDDPPDDFFD..","...DFFPPPPFFD...","...GGGGGGGGGG...","..DFFFFFFFFFFD..","..DFF.FFFF.FFD..","..DD..DDDD..DD.."];
+const DOGZ=DOG.slice(0,6).concat([".DFFFFFFFFFFFFD.",".DFKKFFFFFFKKFD."],DOG.slice(8));
+const DOG2=DOG.slice(0,14).concat(["..DF..FFFF..FD..",".DD...DDDD...DD."]);
+const TREE=[".......Y........","......YYY.......",".......G........","......GGG.......",".....GGRGG......","....GGGGGYG.....",".....GGGGG......","....GYGGGGG.....","...GGGGGRGGG....","....GGGGGGG.....","...GGRGGGGYG....","..GGGGGGGGGGG...",".GGGYGGGRGGGGG..","......BBB.......","......BBB.......",".....RRRRR......"];
+const GIFT=["................","................",".....Y...Y......","......YYY.......","...RRRRYRRRR....","...RRRRYRRRR....","...YYYYYYYYY....","...RRRRYRRRR....","...RRRRYRRRR....","...RRRRYRRRR....","...RRRRYRRRR....","................"];
+function spr(rows,swap={},ol){const c=document.createElement('canvas');c.width=16;c.height=rows.length;const x=c.getContext('2d'),on=(i,y)=>rows[y]&&rows[y][i]&&rows[y][i]!=='.';
+  rows.forEach((r,y)=>[...r].forEach((ch,i)=>{if(ch==='.'){if(ol&&(on(i-1,y)||on(i+1,y)||on(i,y-1)||on(i,y+1))){x.fillStyle=ol;x.fillRect(i,y,1,1)}return}x.fillStyle=swap[ch]||PAL[ch];x.fillRect(i,y,1,1)}));return c}
+const HAT=["........WW......",".......RRW......","......RRRR......",".....RRRRRR.....","....WWWWWWWW...."];
+const SIGN=["................","................","..BBBBBBBBBBBB..","..BYYYYYYYYYYB..","..BYKKYKKKYKYB..","..BYYYYYYYYYYB..","..BYKKKYKKYKYB..","..BYYYYYYYYYYB..","..BBBBBBBBBBBB..",".......BB.......",".......BB.......",".......BB.......","......BBBB......"];
+const SANTOS={F:'#ffffff',D:'#c3c6d0',G:'#3cc85a'},OL='#33384f';
+const PETER=["....WWWWWWWW....","..WWMMMMMMMMWW..",".WMMMHhHHhHMMMW.",".WMMHHHhHHHHMMW.","WMMMHSSSSSSHMMMW","WMMMSKKSSKKSMMMW","WMMMBSSSSSSBMMMW","WMMMBBSSSSBBMMMW","WMMMMBBBBBBMMMMW","WMMJJJJTTJJJJMMW","WMJJJJJTTJJJJJMW","WMJjJJJTTJJJjJMW","WMJjJJJTTJJJjJMW","WMJJJJJJJJJJJJMW","WMSJNNNNNNNNJSMW",".WMMNNNNNNNNMMW.",".WMMNNNMMNNNMMW.","..WWMMMMMMMMWW..","...WWWWWWWWWW...",".......WW.......",".......WW.......",".....WWWWWW.....","....WWWWWWWW...."];
+const MIC=["................","......KKKK......","......KGgK......","......KgGK......","......KGgK......","......KgGK......","......KKKK......",".......KK.......",".......K........",".......K........","......KKK......."];
+const YEI={R:'#4d25f7',Y:'#ebf893'};
+const S={peter:spr(PETER,{W:'#eef1ef',M:'#8fd6a6',H:'#5b5550',h:'#a9a29a',S:'#d9a27a',K:'#16161c',B:'#4a3a32',J:'#c08a3e',j:'#9c6c2c',T:'#2b2b30',N:'#3c5a8a'},'#4a5560'),mic:spr(MIC,{G:'#a3a9b6',g:'#5c6270'}),santa:[spr(SANTA),spr(SANTA2)],santaY:[spr(SANTA,YEI),spr(SANTA2,YEI)],hat:spr(HAT),sign:spr(SIGN,{Y:'#e9c98b'}),dog:[spr(DOG,SANTOS,OL),spr(DOG2,SANTOS,OL)],dogZ:spr(DOGZ,SANTOS,OL),tree:spr(TREE),gift:['#d62828','#3a7bd5','#2b8a4e','#9b5de5'].map(c=>spr(GIFT,{R:c}))};
+
+// ---------- rooms ----------
+const ROOMS=[
+ {name:"L'atelier des lutins",pos:[0,0],doors:{E:1,S:3},seed:11,braid:.7,dogs:1,gifts:3,sp:2.6},
+ {name:"La réserve de rubans",pos:[1,0],doors:{W:0,S:4,E:2,N:7},secret:'N',seed:23,braid:.6,dogs:2,gifts:3,sp:2.9},
+ {name:"Le couloir des chaussettes",pos:[2,0],doors:{W:1,S:5},seed:37,braid:.55,dogs:2,gifts:3,sp:3.1},
+ {name:"La cave à biscuits",pos:[0,1],doors:{N:0,E:4,W:6},secret:'W',seed:41,braid:.6,dogs:2,gifts:4,sp:3.0},
+ {name:"Le chenil des Santos",pos:[1,1],doors:{W:3,N:1},seed:53,braid:.85,dogs:3,gifts:5,sp:3.3},
+ {name:"La clairière du sapin",pos:[2,1],doors:{N:2},seed:67,braid:.6,dogs:3,gifts:2,sp:3.4},
+ {name:"La niche secrète",doors:{E:3},secret:'E',gifts:0,sp:0,sleepy:[7,6],sign:[7,3],custom:["###############","#.............#","#.###.....###.#","#.............#","#.............#","#.............#","#.............#","#.###.....###.#","#.............#","#.............#","###############"]}];
+ROOMS.push({name:"La DRH, QG de Peter",doors:{S:1},secret:'S',gifts:0,sp:0,hint:'On enregistre, silence !',
+  talk:[7,5,"Peter : Bienvenue à la DRH ! On enregistre l'épisode de Noël du podcast. Installe-toi au micro, mais attention aux Santos en sortant."],
+  custom:["###############","#.............#","#......X......#","#.....XXX.....#","#....XXXXX....#","#.............#","#.............#","#.............#","#.............#","#.............#","###############"],
+  deco(x){x.imageSmoothingEnabled=false;x.drawImage(S.peter,7*T-8,4*T+8-46,32,46);x.fillStyle='#4a2d18';x.fillRect(5*T,4*T+3,5*T,13);x.fillStyle='#8a5a32';x.fillRect(5*T,4*T+3,5*T,4);
+    [6,7,8].forEach(c=>x.drawImage(S.mic,c*T,4*T-7));
+    x.fillStyle='#8f1d24';x.fillRect(4*T,7*T,7*T,2*T);x.fillStyle='#ffd166';x.fillRect(4*T+2,7*T+2,7*T-4,1);x.fillRect(4*T+2,9*T-3,7*T-4,1);
+    const F={D:["XX.","X.X","X.X","X.X","XX."],R:["XX.","X.X","XX.","X.X","X.X"],H:["X.X","X.X","XXX","X.X","X.X"]};
+    [...'DRH'].forEach((ch,k)=>F[ch].forEach((row,j)=>[...row].forEach((v,i)=>{if(v==='X')x.fillRect(4*T+34+k*16+i*4,7*T+6+j*4,4,4)})))}});
+ROOMS[6].hint='Chut, Santos dort';
+const SECRET_MSG="Tu as trouvé la niche secrète du vrai Santos. Ne le réveille pas… Joyeux Noël de toute l'équipe Yeita !";
+const REQ=ROOMS.reduce((a,r)=>a+r.gifts,0);
+const DOOR={E:[14,5],W:[0,5],N:[7,0],S:[7,10]},IN={E:[13,5],W:[1,5],N:[7,1],S:[7,9]},OPP={E:'W',W:'E',N:'S',S:'N'};
+function rng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function bfs(g,sx,sy,pass){const d=g.map(r=>r.map(()=>1e9)),q=[[sx,sy]];d[sy][sx]=0;
+  for(let i=0;i<q.length;i++){const[x,y]=q[i];for(const[dx,dy]of DIRS){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H||!pass(g[ny][nx])||d[ny][nx]<1e9)continue;d[ny][nx]=d[y][x]+1;q.push([nx,ny])}}return d}
+function build(def,idx){
+  if(def.custom){const g=def.custom.map(r=>[...r].map(c=>c==='#'?1:c==='X'?4:0));Object.keys(def.doors).forEach(k=>{const[x,y]=DOOR[k];g[y][x]=def.secret===k?3:2});
+    return{...def,g,gifts:[],dogSp:def.sleepy?[def.sleepy]:[],tree:null,visited:false}}
+  const r=rng(def.seed),g=Array.from({length:H},()=>Array(W).fill(1)),vis=new Set(['0,0']),st=[[0,0]];g[1][1]=0;
+  while(st.length){const[cx,cy]=st[st.length-1];const nb=DIRS.filter(([dx,dy])=>{const nx=cx+dx,ny=cy+dy;return nx>=0&&ny>=0&&nx<7&&ny<5&&!vis.has(nx+','+ny)});
+    if(!nb.length){st.pop();continue}const[dx,dy]=nb[Math.floor(r()*nb.length)],nx=cx+dx,ny=cy+dy;vis.add(nx+','+ny);g[2*cy+1+dy][2*cx+1+dx]=0;g[2*ny+1][2*nx+1]=0;st.push([nx,ny])}
+  for(let cy=0;cy<5;cy++)for(let cx=0;cx<7;cx++){const tx=2*cx+1,ty=2*cy+1;
+    if(DIRS.filter(([dx,dy])=>g[ty+dy][tx+dx]===0).length===1&&r()<def.braid){
+      const ws=DIRS.filter(([dx,dy])=>{const wx=tx+dx,wy=ty+dy;return wx>0&&wy>0&&wx<W-1&&wy<H-1&&g[wy][wx]===1});
+      if(ws.length){const[dx,dy]=ws[Math.floor(r()*ws.length)];g[ty+dy][tx+dx]=0}}}
+  for(let k=0,n=0;k<60&&n<5;k++){const x=1+Math.floor(r()*13),y=1+Math.floor(r()*9);if((x+y)%2&&g[y][x]===1){g[y][x]=0;n++}}
+  const doors=Object.keys(def.doors);doors.forEach(k=>{const[x,y]=DOOR[k];g[y][x]=def.secret===k?3:2});
+  let near=g.map(row=>row.map(()=>1e9));const srcs=doors.map(k=>IN[k]);if(idx===0)srcs.push([7,5]);
+  srcs.forEach(([x,y])=>{const d=bfs(g,x,y,v=>v!==1);near=near.map((row,j)=>row.map((v,i)=>Math.min(v,d[j][i])))});
+  const floor=[];for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(g[y][x]===0)floor.push([x,y]);
+  const dead=([x,y])=>DIRS.filter(([dx,dy])=>g[y+dy][x+dx]!==1).length===1;
+  let tree=null;if(idx===5){tree=floor.reduce((a,b)=>near[b[1]][b[0]]>near[a[1]][a[0]]?b:a)}
+  const used=tree?[tree]:[],far=(p,m)=>used.every(u=>Math.abs(u[0]-p[0])+Math.abs(u[1]-p[1])>m);
+  const gc=floor.filter(p=>near[p[1]][p[0]]>=3).map(p=>[p,(dead(p)?0:1)+r()]).sort((a,b)=>a[1]-b[1]).map(a=>a[0]);
+  const gifts=[];for(const p of gc){if(gifts.length>=def.gifts)break;if(far(p,2)){used.push(p);gifts.push({x:p[0],y:p[1],c:Math.floor(r()*4),taken:false})}}
+  const dc=floor.filter(p=>near[p[1]][p[0]]>=5).map(p=>[p,r()]).sort((a,b)=>a[1]-b[1]).map(a=>a[0]);
+  const dogs=[];for(const p of dc){if(dogs.length>=def.dogs)break;if(dogs.every(d=>Math.abs(d[0]-p[0])+Math.abs(d[1]-p[1])>3))dogs.push(p)}
+  return{...def,g,gifts,dogSp:dogs,tree,visited:false}}
+let rooms=[];
+
+// ---------- sound ----------
+let ac=null,muted=false;
+let mg=null;
+function tone(f,d,type='square',v=.06,f2){if(muted||!ac)return;const o=ac.createOscillator(),gn=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(gn).connect(ac.destination);o.start(t);o.stop(t+d+.02)}
+const later=(fn,ms)=>setTimeout(fn,ms);
+const SFX={gift(){tone(988,.08);later(()=>tone(1319,.12),70)},hit(){tone(320,.45,'sawtooth',.08,70)},door(){tone(523,.06,'triangle',.09);later(()=>tone(784,.09,'triangle',.09),60)},
+  bark(){tone(260,.07,'square',.045,190);later(()=>tone(230,.09,'square',.045,160),110)},nope(){tone(196,.15,'square',.05)},
+  win(){[523,659,784,1047,784,1047,1319].forEach((f,i)=>later(()=>tone(f,.18,'square',.06),i*130))},over(){[392,330,262,196].forEach((f,i)=>later(()=>tone(f,.28,'triangle',.09),i*210))}};
+
+// ---------- music : Jingle Bells (1857, domaine public) en chiptune ----------
+const N={G4:392,C5:523.25,D5:587.33,E5:659.25,F5:698.46,G5:783.99},Q=60/150;
+const A1=[['E5',1],['E5',1],['E5',2],['E5',1],['E5',1],['E5',2],['E5',1],['G5',1],['C5',1.5],['D5',.5],['E5',4]];
+const MEL=[...A1,['F5',1],['F5',1],['F5',1.5],['F5',.5],['F5',1],['E5',1],['E5',1],['E5',.5],['E5',.5],['E5',1],['D5',1],['D5',1],['E5',1],['D5',2],['G4',2],
+ ...A1,['F5',1],['F5',1],['F5',1],['F5',1],['F5',1],['E5',1],['E5',1],['E5',.5],['E5',.5],['G5',1],['G5',1],['F5',1],['D5',1],['C5',4]].map(([n,b])=>[N[n],b]);
+const BASS=[131,131,131,131,175,131,147,196,131,131,131,131,175,131,196,131].flatMap(f=>[[f,1],[f*1.5,1],[f,1],[f*1.5,1]]);
+const mus={i:0,j:0,t:0,bt:0,timer:null};
+function note(f,t,d,type,v){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(v,t+d*.7);g.gain.linearRampToValueAtTime(0,t+d*.92);o.connect(g).connect(mg);o.start(t);o.stop(t+d)}
+function noise(){if(!noiseBuf){noiseBuf=ac.createBuffer(1,ac.sampleRate*.7|0,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return noiseBuf}
+let fuzz=null;
+function rockLead(f,t,d){if(!fuzz){fuzz=ac.createWaveShaper();const c=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;c[i]=Math.tanh(x*4)}fuzz.curve=c;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3200;fuzz.connect(lp).connect(mg)}
+  [0,7].forEach(cents=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sawtooth';o.frequency.value=f;o.detune.value=cents;
+    g.gain.setValueAtTime(.06,t);g.gain.setValueAtTime(.06,t+d*.8);g.gain.linearRampToValueAtTime(0,t+d*.95);o.connect(g).connect(fuzz);o.start(t);o.stop(t+d)})}
+function drum(kind,t){if(kind==='k'){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);g.gain.setValueAtTime(.32,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(g).connect(mg);o.start(t);o.stop(t+.17);return}
+  const n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),h=kind==='h';n.buffer=noise();f.type='highpass';f.frequency.value=h?7000:1400;
+  g.gain.setValueAtTime(h?.05:.16,t);g.gain.exponentialRampToValueAtTime(.001,t+(h?.04:.13));n.connect(f).connect(g).connect(mg);n.start(t);n.stop(t+.15)}
+function sched(){const end=ac.currentTime+.35,q=yeita?60/190:Q;
+  while(mus.t<end){const[f,b]=MEL[mus.i];if(yeita)rockLead(f,mus.t,b*q);else note(f,mus.t,b*q,'square',.028);mus.t+=b*q;mus.i=(mus.i+1)%MEL.length}
+  while(mus.bt<end){const[f,b]=BASS[mus.j],beat=mus.j%4;
+    if(yeita){const r=f>170&&beat%2?f/1.5:f;note(r/2,mus.bt,q/2,'sawtooth',.09);note(r/2,mus.bt+q/2,q/2,'sawtooth',.09);
+      drum(beat%2?'s':'k',mus.bt);if(beat===3)drum('k',mus.bt+q/2);drum('h',mus.bt);drum('h',mus.bt+q/2)}
+    else note(f,mus.bt,b*Q,'triangle',.07);
+    mus.bt+=b*q;mus.j=(mus.j+1)%BASS.length}}
+function musicStart(){if(!ac||!mg||mus.timer)return;mus.t=mus.bt=ac.currentTime+.1;sched();mus.timer=setInterval(sched,100)}
+function musicStop(){clearInterval(mus.timer);mus.timer=null}
+
+// ---------- ronflements de Santos ----------
+let noiseBuf=null;
+function snore(v){if(muted||!ac||!mg||v<.01)return;const t=ac.currentTime;
+  const o=ac.createOscillator(),lp=ac.createBiquadFilter(),am=ac.createGain(),g=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain();
+  o.type='sawtooth';o.frequency.setValueAtTime(68,t);o.frequency.linearRampToValueAtTime(96,t+.9);lp.type='lowpass';lp.frequency.value=520;
+  am.gain.value=.6;lfo.frequency.value=23;lg.gain.value=.4;lfo.connect(lg).connect(am.gain);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.55);g.gain.linearRampToValueAtTime(0,t+.95);
+  o.connect(lp).connect(am).connect(g).connect(mg);o.start(t);lfo.start(t);o.stop(t+1);lfo.stop(t+1);
+  noise();
+  const n=ac.createBufferSource(),bp=ac.createBiquadFilter(),ng=ac.createGain();n.buffer=noiseBuf;bp.type='bandpass';bp.Q.value=4;
+  bp.frequency.setValueAtTime(1000,t+1.1);bp.frequency.linearRampToValueAtTime(520,t+1.75);
+  ng.gain.setValueAtTime(0,t+1.1);ng.gain.linearRampToValueAtTime(v*1.1,t+1.25);ng.gain.linearRampToValueAtTime(0,t+1.75);
+  n.connect(bp).connect(ng).connect(mg);n.start(t+1.1);n.stop(t+1.78)}
+function zz(x,y,ph){const a=1-ph;cx.fillStyle=`rgba(58,79,138,${a})`;const px=Math.round(x),py=Math.round(y);
+  cx.fillRect(px,py,3,1);cx.fillRect(px+1,py+1,1,1);cx.fillRect(px,py+2,3,1)}
+
+// ---------- state ----------
+let kindT=0,yeita=false,keyHist=[];
+let state='title',room=0,P,dogs=[],lives=3,carried=0,score=0,t0=0,elapsed=0,inv=0,want=null,distMap=null,distKey='',bg=null,lastTile='',best=0;
+try{best=+localStorage.getItem('santos-best')||0}catch(e){}
+function newGame(){kindT=0;rooms=ROOMS.map(build);lives=3;carried=0;score=0;elapsed=0;want=null;enterRoom(0,null);updHud()}
+function enterRoom(i,from){
+  room=i;const R=rooms[i];R.visited=true;const[sx,sy]=from?IN[from]:[7,5];
+  P={x:sx,y:sy,tx:sx,ty:sy,dir:[0,0],moving:false,speed:5.2,anim:0,spawn:[sx,sy]};
+  dogs=R.dogSp.map(([x,y])=>({x,y,tx:x,ty:y,dir:[0,0],moving:false,speed:R.sp,anim:Math.random(),chase:false,bark:0,home:[x,y],nap:0,napCd:4+Math.random()*7,snoreT:0,pet:0,deep:!!R.sleepy,wait:1.5}));
+  if(R.custom&&!R.found){R.found=true;[523,659,784,988,1175].forEach((f,k)=>later(()=>tone(f,.2,'triangle',.07),k*110))}
+  inv=Math.max(inv,1.2);distKey='';lastTile='';bg=drawRoom(R);
+  updRoom();toast($('room').textContent);updMap()}
+const pass=(R,x,y,dog)=>x>=0&&y>=0&&x<W&&y<H&&(dog?R.g[y][x]===0&&!(R.tree&&R.tree[0]===x&&R.tree[1]===y):R.g[y][x]!==1&&R.g[y][x]!==4);
+
+// ---------- drawing ----------
+function hash(x,y,s){let h=x*374761393+y*668265263+s*1442695041;h=(h^h>>>13)*1274126177;return((h^h>>>16)>>>0)/4294967296}
+function drawRoom(R){const c=document.createElement('canvas');c.width=W*T;c.height=H*T;const x=c.getContext('2d');
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const px=i*T,py=j*T,v=R.g[j][i];
+    if(v===1||v===3){x.fillStyle='#1f5a3a';x.fillRect(px,py,T,T);x.fillStyle='#174a2f';
+      for(let k=0;k<6;k++)x.fillRect(px+Math.floor(hash(i,j,k)*14),py+Math.floor(hash(j,i,k)*14),2,2);
+      x.fillStyle='#2d7a4f';for(let k=0;k<4;k++)x.fillRect(px+Math.floor(hash(i,j,k+9)*14),py+4+Math.floor(hash(j,i,k+9)*10),2,1);
+      if(hash(i,j,77)<.25){x.fillStyle='#e63946';x.fillRect(px+5+Math.floor(hash(i,j,5)*6),py+7+Math.floor(hash(j,i,5)*5),2,2)}
+      if(j===0||(R.g[j-1][i]!==1&&R.g[j-1][i]!==3)){x.fillStyle='#f1f6fb';x.fillRect(px,py,T,3);for(let k=0;k<T;k+=2)if(hash(i,j,k+30)<.6)x.fillRect(px+k,py+3,2,1+Math.floor(hash(i,k,j)*2))}
+      x.fillStyle='#0f2f1f';x.fillRect(px,py+T-1,T,1);if(v===3){const F=(c,X,Y,w,h)=>{x.fillStyle=c;x.fillRect(px+X,py+Y,w,h)};
+        F('#3b2414',1,1,14,15);F('#7a4a26',2,2,12,13);F('#3b2414',7,2,1,13);
+        F('#9b6436',3,3,3,5);F('#9b6436',9,3,3,5);F('#9b6436',3,9,3,5);F('#9b6436',9,9,3,5);
+        F('#b67a45',3,3,3,1);F('#b67a45',9,3,3,1);F('#b67a45',3,9,3,1);F('#b67a45',9,9,3,1);
+        F('#ffd166',6,8,1,1);F('#ffd166',8,8,1,1);F('#f1f6fb',1,0,14,1)}}
+    else{x.fillStyle='#dbe7f2';x.fillRect(px,py,T,T);for(let k=0;k<5;k++){x.fillStyle=hash(i,j,k+50)<.5?'#c6d6e6':'#ffffff';x.fillRect(px+Math.floor(hash(i,j,k+60)*15),py+Math.floor(hash(j,i,k+70)*15),1,1)}
+      if(j>0&&R.g[j-1][i]%2===1){x.fillStyle='#b9cbe0';x.fillRect(px,py,T,2)}
+      if(v===2){const k=Object.keys(DOOR).find(d=>DOOR[d][0]===i&&DOOR[d][1]===j);x.fillStyle='#ffd166';
+        const ar={E:[[10,7],[11,8],[10,9],[8,7],[9,8],[8,9]],W:[[5,7],[4,8],[5,9],[7,7],[6,8],[7,9]],N:[[7,5],[8,4],[9,5],[7,7],[8,6],[9,7]],S:[[7,10],[8,11],[9,10],[7,8],[8,9],[9,8]]}[k];
+        ar.forEach(([a,b])=>x.fillRect(px+a-1,py+b-1,2,2))}}}
+  if(R.deco)R.deco(x);
+  return c}
+function ent(img,e,flip){const px=Math.round(e.x*T),py=Math.round(e.y*T);cx.fillStyle='rgba(20,30,70,.25)';cx.fillRect(px+3,py+14,10,2);
+  if(flip){cx.save();cx.translate(px+T,py);cx.scale(-1,1);cx.drawImage(img,0,0);cx.restore()}else cx.drawImage(img,px,py)}
+function render(time){const R=rooms[room];if(!R)return;cx.drawImage(bg,0,0);
+  R.gifts.forEach(g=>{if(!g.taken){const bob=Math.round(Math.sin(time/300+g.x)*1);cx.drawImage(S.gift[g.c],g.x*T,g.y*T+3+bob)}});
+  if(R.sign)cx.drawImage(S.sign,R.sign[0]*T,R.sign[1]*T+2);
+  if(R.tree){const[x,y]=R.tree;cx.fillStyle='rgba(255,209,102,'+(.25+.15*Math.sin(time/250))+')';cx.fillRect(x*T-2,y*T-2,T+4,T+4);cx.drawImage(S.tree,x*T,y*T)}
+  dogs.forEach(d=>{const zzz=d.deep||d.nap>0;ent(zzz?S.dogZ:S.dog[Math.floor(d.anim*6)%2],d,d.dir[0]<0);
+    if(kindT>0)cx.drawImage(S.hat,Math.round(d.x*T),Math.round(d.y*T)-3);
+    if(zzz){for(let k=0;k<2;k++){const ph=(time/900+k/2+d.home[0]*.13)%1;zz(d.x*T+11+ph*4,d.y*T-2-ph*9,ph)}}
+    else if(d.chase&&kindT<=0){cx.fillStyle='#e63946';cx.fillRect(Math.round(d.x*T)+7,Math.round(d.y*T)-6,2,4);cx.fillRect(Math.round(d.x*T)+7,Math.round(d.y*T)-1,2,1)}});
+  if(!(inv>0&&Math.floor(time/90)%2))ent((yeita?S.santaY:S.santa)[P.moving?Math.floor(P.anim*8)%2:0],P,P.dir[0]<0)}
+
+// ---------- movement ----------
+function step(e,dt,choose){let rem=e.speed*dt;
+  while(rem>1e-6){if(e.moving){const dx=e.tx-e.x,dy=e.ty-e.y,d=Math.abs(dx)+Math.abs(dy);
+      if(d<=rem){e.x=e.tx;e.y=e.ty;rem-=d;e.moving=false}else{e.x+=Math.sign(dx)*rem;e.y+=Math.sign(dy)*rem;rem=0;break}}
+    const dir=choose(e);if(!dir)break;e.dir=dir;e.tx=e.x+dir[0];e.ty=e.y+dir[1];e.moving=true}}
+function playerChoose(e){const R=rooms[room],key=e.x+','+e.y;
+  if(R.g[e.y][e.x]>=2){const k=Object.keys(DOOR).find(d=>DOOR[d][0]===e.x&&DOOR[d][1]===e.y);SFX.door();enterRoom(R.doors[k],OPP[k]);return null}
+  if(key!==lastTile){lastTile=key;
+    const g=R.gifts.find(g=>!g.taken&&g.x===e.x&&g.y===e.y);if(g){g.taken=true;carried++;score+=100;SFX.gift();updHud();updRoom();updMap();if(carried===REQ)toast('Hotte complète : file au sapin !');else if(!R.gifts.some(g=>!g.taken))toast('Salle vidée !')}
+    if(R.sign&&R.sign[0]===e.x&&R.sign[1]===e.y)toast(SECRET_MSG,5000);
+    if(R.talk&&R.talk[0]===e.x&&R.talk[1]===e.y)toast(R.talk[2],6000);
+    if(R.tree&&R.tree[0]===e.x&&R.tree[1]===e.y){if(carried>=REQ){win();return null}SFX.nope();toast(`Hotte incomplète : il manque ${REQ-carried} cadeau${REQ-carried>1?'x':''}`)}}
+  if(want&&pass(R,e.x+want[0],e.y+want[1]))return want;
+  if((e.dir[0]||e.dir[1])&&pass(R,e.x+e.dir[0],e.y+e.dir[1]))return e.dir;return null}
+function dogChoose(d){const R=rooms[room];let opts=DIRS.filter(([dx,dy])=>pass(R,d.x+dx,d.y+dy,true));if(!opts.length)return null;
+  const back=opts.filter(o=>!(o[0]===-d.dir[0]&&o[1]===-d.dir[1]));if(back.length)opts=back;
+  const dist=distMap?distMap[d.y][d.x]:1e9,was=d.chase;d.chase=kindT<=0&&dist<=7&&Math.random()<.8;
+  if(d.chase&&!was&&d.bark<=0){SFX.bark();d.bark=4}
+  if(d.chase){opts.sort((a,b)=>distMap[d.y+a[1]][d.x+a[0]]-distMap[d.y+b[1]][d.x+b[0]]);return opts[0]}
+  return opts[Math.floor(Math.random()*opts.length)]}
+
+// ---------- loop ----------
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(state==='play'){elapsed+=dt;inv=Math.max(0,inv-dt);if(kindT>0){kindT-=dt;if(kindT<=0)toast('Fin de la trêve : les Santos ont faim')}
+    if(P.moving&&want&&want[0]===-P.dir[0]&&want[1]===-P.dir[1]&&(want[0]||want[1])){P.tx-=P.dir[0];P.ty-=P.dir[1];P.dir=want}
+    step(P,dt,playerChoose);if(state!=='play'){render(now);requestAnimationFrame(loop);return}
+    if(P.moving)P.anim+=dt;
+    const pk=Math.round(P.x)+','+Math.round(P.y);if(pk!==distKey){distKey=pk;distMap=bfs(rooms[room].g,Math.round(P.x),Math.round(P.y),v=>v===0)}
+    P.idle=P.moving?0:(P.idle||0)+dt;
+    for(const d of dogs){const near=Math.hypot(d.x-P.x,d.y-P.y);
+      if(d.deep||d.nap>0){if(!d.deep)d.nap-=dt;d.snoreT-=dt;if(d.snoreT<=0){d.snoreT=2.3;snore(.2*Math.max(0,1-near/9))}
+        if(!d.deep&&near<=1.4&&P.idle>.3){d.pet+=dt;d.nap=Math.max(d.nap,.8);if(d.pet>=2){d.deep=true;tone(660,.15,'sine',.05);later(()=>tone(880,.25,'sine',.05),140);toast('Chut… ce Santos dort pour de bon')}}else d.pet=0;
+        continue}
+      if(d.wait>0){d.wait-=dt;continue}
+      d.napCd-=dt;if(d.napCd<=0){if(d.chase)d.napCd=2;else{d.nap=3+Math.random()*2.5;d.napCd=9+Math.random()*9;d.snoreT=.2;d.chase=false;continue}}
+      step(d,dt,dogChoose);d.anim+=dt;d.bark-=dt;
+      if(inv<=0&&kindT<=0&&near<.7){hit();break}}
+    $('time').textContent=fmt(elapsed)}
+  render(now);requestAnimationFrame(loop)}
+function hit(){lives--;SFX.hit();updHud();
+  if(lives<=0){state='over';musicStop();SFX.over();later(()=>show('over'),500);return}
+  toast('Croqué par un Santos ! Plus que '+lives+' vie'+(lives>1?'s':''));inv=2;const[sx,sy]=P.spawn;Object.assign(P,{x:sx,y:sy,tx:sx,ty:sy,moving:false});want=null;
+  dogs.forEach(d=>Object.assign(d,{x:d.home[0],y:d.home[1],tx:d.home[0],ty:d.home[1],moving:false,chase:false,wait:1.5}))}
+function win(){state='win';musicStop();SFX.win();show('win')}
+function updRoom(){const R=rooms[room],n=R.gifts.filter(g=>!g.taken).length;$('room').textContent=R.custom?`Salle secrète · ${R.name}`:`Salle ${room+1} · ${R.name}`;if(R.custom){$('left').textContent=R.hint;return}$('left').textContent=n?`${n} cadeau${n>1?'x':''} à trouver ici`:'Plus aucun cadeau ici'}
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+
+// ---------- HUD / UI ----------
+const HEART='<svg viewBox="0 0 7 6"><path d="M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z"/></svg>';
+function updHud(){$('lives').innerHTML=[0,1,2].map(i=>HEART.replace('<svg','<svg'+(i>=lives?' class="off"':''))).join('');
+  $('hotte').textContent=carried+'/'+REQ;$('score').textContent=score}
+function updMap(){$('mm').innerHTML=[0,1,2,3,4,5].map(i=>{const R=rooms[i];return`<i class="${R.visited?'v':''} ${i===room?'c':''} ${R.visited&&R.tree?'t':''} ${R.visited&&!R.gifts.some(g=>!g.taken)?'ok':''}"></i>`}).join('')}
+let tt;function toast(m,ms=1900){const e=$('toast');e.textContent=m;e.classList.toggle('long',m.length>40);e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),ms)}
+function show(kind){const ov=$('ov');ov.hidden=false;
+  if(kind==='title')ov.innerHTML=`<h2 class="px">Le Père Noël<br>contre les Santos</h2><ul class="rules"><li>Ramasse <b>les ${REQ} cadeaux</b> cachés dans les 6 salles.</li><li>Livre-les tous au pied du sapin : s'il en manque un, il refuse.</li><li>Évite les Santos. Tu as 3 vies.</li><li>Sur mobile : la croix ou glisse le doigt.</li></ul><button class="btn" data-a="start">Jouer</button>`;
+  if(kind==='pause')ov.innerHTML=`<h2 class="px">Pause</h2><p>Les Santos font une sieste. Pas longtemps.</p><button class="btn" data-a="resume">Reprendre</button>`;
+  if(kind==='over')ov.innerHTML=`<h2 class="px">Les Santos ont gagné</h2><p>${carried} cadeau${carried>1?'x':''} dans la hotte, ${score} points, en ${fmt(elapsed)}.</p><button class="btn" data-a="start">Réessayer</button>`;
+  if(kind==='win'){const tb=Math.max(0,480-Math.floor(elapsed))*10,lb=lives*500,tot=score+tb+lb,rec=tot>best;if(rec){best=tot;try{localStorage.setItem('santos-best',tot)}catch(e){}}
+    ov.innerHTML=`<h2 class="px">Cadeaux livrés !</h2><table><tr><td>${carried} cadeaux</td><td>${score}</td></tr><tr><td>Bonus temps (${fmt(elapsed)})</td><td>${tb}</td></tr><tr><td>Bonus vies (${lives})</td><td>${lb}</td></tr><tr class="tot"><td>Total</td><td>${tot}</td></tr></table><p>${rec?'Nouveau record sur cet appareil !':'Record sur cet appareil : '+best}</p><button class="btn" data-a="start">Rejouer</button>`}
+  const b=ov.querySelector('button');b&&b.focus({preventScroll:true})}
+$('ov').addEventListener('click',e=>{const a=e.target.closest('button')?.dataset.a;if(!a)return;
+  if(!ac){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(err){}
+    try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(err){}
+    if(ac){try{const u=ac.createBufferSource();u.buffer=ac.createBuffer(1,1,22050);u.connect(ac.destination);u.start(0)}catch(err){}}}
+  if(ac&&ac.state!=='running')ac.resume().catch(()=>{});
+  if(ac&&!mg){mg=ac.createGain();mg.gain.value=muted?0:1;mg.connect(ac.destination)}
+  if(a==='start'){newGame();state='play';musicStop();mus.i=mus.j=0}if(a==='resume')state='play';$('ov').hidden=true;musicStart()});
+function togglePause(){if(state==='play'){state='pause';musicStop();show('pause')}else if(state==='pause'){state='play';$('ov').hidden=true;musicStart()}}
+$('pause').onclick=togglePause;
+$('mute').onclick=()=>{muted=!muted;const b=$('mute');b.setAttribute('aria-pressed',muted);b.setAttribute('aria-label',muted?'Remettre le son':'Couper le son');if(mg)mg.gain.value=muted?0:1};
+const KEYS={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],KeyW:[0,-1],KeyZ:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyQ:[-1,0],KeyD:[1,0]};
+const CODES={treve:'UUDDLRLR',yeita:'LRUUDD'},tok=d=>d[0]?(d[0]>0?'R':'L'):(d[1]>0?'D':'U');let lastKey=0;
+function cheat(t){const now=performance.now();if(now-lastKey>1500)keyHist=[];lastKey=now;keyHist.push(t);keyHist=keyHist.slice(-8);const h=keyHist.join('');
+  if(h.endsWith(CODES.treve)&&state==='play'){keyHist=[];kindT=10;dogs.forEach(d=>d.chase=false);toast('Trêve de Noël : les Santos sont gentils 10 s');[784,988,1175,1568].forEach((f,k)=>later(()=>tone(f,.12,'square',.05),k*90))}
+  else if(h.endsWith(CODES.yeita)){keyHist=[];yeita=!yeita;document.body.classList.toggle('yeita',yeita);toast(yeita?'Mode Yeita : on passe en version rock':'Retour au pôle Nord');[659,880,1319].forEach((f,k)=>later(()=>tone(f,.12,'triangle',.07),k*90));
+    if(mus.timer){musicStop();mus.i=mus.j=0;later(musicStart,350)}}}
+addEventListener('keydown',e=>{if(KEYS[e.code]){e.preventDefault();want=KEYS[e.code];if(!e.repeat)cheat(tok(want))}
+  if(e.code==='KeyP'||e.code==='Escape')togglePause();
+  if((e.code==='Enter'||e.code==='Space')&&state!=='play'&&!$('ov').hidden&&document.activeElement?.tagName!=='BUTTON'){e.preventDefault();$('ov').querySelector('button')?.click()}});
+$('pad').querySelectorAll('button').forEach(b=>{const d=b.dataset.d.split(',').map(Number);
+  b.addEventListener('pointerdown',e=>{e.preventDefault();if(ac&&ac.state!=='running')ac.resume().catch(()=>{});want=d;cheat(tok(d));b.classList.add('on')});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>b.classList.remove('on')))});
+let sw=null;cv.addEventListener('pointerdown',e=>{sw=[e.clientX,e.clientY]});
+cv.addEventListener('pointerup',e=>{if(!sw)return;const dx=e.clientX-sw[0],dy=e.clientY-sw[1];sw=null;if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;
+  want=Math.abs(dx)>Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)];cheat(tok(want))});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')togglePause()});
+
+const stage=$('stage'),scr=$('screen');function fit(){const w=stage.clientWidth,h=stage.clientHeight,sw=Math.floor(Math.min(w,h*240/176));scr.style.width=sw+'px';scr.style.height=Math.floor(sw*176/240)+'px'}
+new ResizeObserver(fit).observe(stage);fit();
+rooms=ROOMS.map(build);enterRoom(0,null);$('toast').classList.remove('on');updHud();show('title');requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
